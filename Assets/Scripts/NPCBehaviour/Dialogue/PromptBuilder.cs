@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Concatenates the inspector-authored sections and the current StoryBeat directive into Juliette's system prompt.
+/// Concatenates the inspector-authored sections and the current StoryBeat directive into the NPC's system prompt.
 /// </summary>
 public static class PromptBuilder
 {

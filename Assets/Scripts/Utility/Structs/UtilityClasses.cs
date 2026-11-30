@@ -31,9 +31,9 @@ public struct IndicatorInstance
 }
 
 [Serializable]
-public struct JulietteAnimationInfo
+public struct NPCAnimationInfo
 {
-    public JulietteAnimations animationType;
+    public NPCAnimations animationType;
     public GameObject startPosition;
 }
 
@@ -41,9 +41,9 @@ public struct JulietteAnimationInfo
 public struct AnimationQueueItem
 {
     public string triggerName;
-    public JulietteAnimations animType;
+    public NPCAnimations animType;
 
-    public AnimationQueueItem(string triggerName, JulietteAnimations animType)
+    public AnimationQueueItem(string triggerName, NPCAnimations animType)
     {
         this.triggerName = triggerName;
         this.animType = animType;

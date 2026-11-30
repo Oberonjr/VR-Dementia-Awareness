@@ -40,7 +40,7 @@ public class WrapUp : SimulationTask
 
         if (timer != null) { timer.OnTimerFinished -= PlaySequences; }
 
-        EventBus<OnJulietteFinishedTalk>.OnEvent -= JulietteFinishedTalk;
+        EventBus<OnNPCFinishedTalk>.OnEvent -= JulietteFinishedTalk;
 
         RuntimeManager.GetEventDescription(humming.Guid).unloadSampleData();
     }
@@ -53,10 +53,10 @@ public class WrapUp : SimulationTask
         timer.Setup(recordDelay, false, true);
         timer.OnTimerFinished += PlaySequences;
 
-        EventBus<OnJulietteFinishedTalk>.OnEvent += JulietteFinishedTalk;
+        EventBus<OnNPCFinishedTalk>.OnEvent += JulietteFinishedTalk;
     }
 
-    private void JulietteFinishedTalk(OnJulietteFinishedTalk evt)
+    private void JulietteFinishedTalk(OnNPCFinishedTalk evt)
     {
         switch (sequenceIndex)
         {
@@ -79,12 +79,12 @@ public class WrapUp : SimulationTask
         {
             case 0:
                 {
-                    EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentRecord));
+                    EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentRecord));
                     break;
                 }
             case 1:
                 {
-                    EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(humming));
+                    EventBus<OnNPCTalk>.Publish(new OnNPCTalk(humming));
                     EventBus<OnTransitionScreen>.Publish(new OnTransitionScreen(1.0f, fadeDuration));
                     break;
                 }

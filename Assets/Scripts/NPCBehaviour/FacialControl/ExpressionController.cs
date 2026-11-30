@@ -67,7 +67,7 @@ public class ExpressionController : MonoBehaviour
         currentBreathingDuration = Random.Range(minBreathDuration, maxBreathDuration);
         targetBreathingWeight = Random.Range(minIntensity, maxIntensity);
 
-        EventBus<OnJulietteFinishedTalk>.OnEvent += EndMoodOnFinishTalking;
+        EventBus<OnNPCFinishedTalk>.OnEvent += EndMoodOnFinishTalking;
     }
 
     private void Update()
@@ -199,7 +199,7 @@ public class ExpressionController : MonoBehaviour
         }
     }
 
-    private void EndMoodOnFinishTalking(OnJulietteFinishedTalk e)
+    private void EndMoodOnFinishTalking(OnNPCFinishedTalk e)
     {
         GameManager.Instance.TransitionMood(GameManager.Instance.volumeconfig, moodTransitionTime);
     }

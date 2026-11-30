@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Makes the HUDs relevant during the Juliette conversation appear / disappear
+/// Makes the HUDs relevant during the NPC conversation appear / disappear
 /// Animations are handled within their respective animators (except for the progress bar of course)
 /// </summary>
 public class HandleConversationHUD : MonoBehaviour

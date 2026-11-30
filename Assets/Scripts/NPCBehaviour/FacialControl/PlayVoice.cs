@@ -18,13 +18,13 @@ public class PlayVoice : MonoBehaviour
 
     private void Start()
     {
-        EventBus<OnJulietteTalk>.OnEvent += PlayVoiceSound;
+        EventBus<OnNPCTalk>.OnEvent += PlayVoiceSound;
         lipSyncController = FindFirstObjectByType<LipSyncController>();
     }
 
     private void OnDestroy()
     {
-        EventBus<OnJulietteTalk>.OnEvent -= PlayVoiceSound;
+        EventBus<OnNPCTalk>.OnEvent -= PlayVoiceSound;
     }
 
     public void StopVoiceSound()
@@ -32,7 +32,7 @@ public class PlayVoice : MonoBehaviour
         if (currentInstance.isValid()) { currentInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE); }
     }
 
-    private void PlayVoiceSound(OnJulietteTalk evt)
+    private void PlayVoiceSound(OnNPCTalk evt)
     {
         if (!evt.phrase.IsNull)
         {
@@ -47,7 +47,7 @@ public class PlayVoice : MonoBehaviour
 
         if (!instance.isValid())
         {
-            EventBus<OnJulietteFinishedTalk>.Publish(new OnJulietteFinishedTalk());
+            EventBus<OnNPCFinishedTalk>.Publish(new OnNPCFinishedTalk());
             yield break;
         }
 
@@ -110,7 +110,7 @@ public class PlayVoice : MonoBehaviour
 
         _activeInstance = null;
         instance.release();
-        EventBus<OnJulietteFinishedTalk>.Publish(new OnJulietteFinishedTalk());
+        EventBus<OnNPCFinishedTalk>.Publish(new OnNPCFinishedTalk());
     }
 
     [AOT.MonoPInvokeCallback(typeof(FMOD.DSP_READ_CALLBACK))]

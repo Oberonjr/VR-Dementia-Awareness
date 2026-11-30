@@ -51,7 +51,7 @@ public class AskGetSugar : SimulationTask
     private void OnDestroy()
     {
         timer.OnTimerFinished -= PlaySequence;
-        EventBus<OnJulietteFinishedTalk>.OnEvent -= JulietteFinishedTalk;
+        EventBus<OnNPCFinishedTalk>.OnEvent -= JulietteFinishedTalk;
         EventBus<OnSugarPlacedDown>.OnEvent -= SugarPlaced;
     }
 
@@ -59,11 +59,11 @@ public class AskGetSugar : SimulationTask
     {
         base.StartTask();
         timer.Setup(forgotSugarDelay, false, true);
-        EventBus<OnJulietteFinishedTalk>.OnEvent += JulietteFinishedTalk;
+        EventBus<OnNPCFinishedTalk>.OnEvent += JulietteFinishedTalk;
         EventBus<OnUpdateTask>.Publish(new OnUpdateTask());
     }
 
-    private void JulietteFinishedTalk(OnJulietteFinishedTalk evt)
+    private void JulietteFinishedTalk(OnNPCFinishedTalk evt)
     {
         switch (sequenceIndex)
         {
@@ -92,22 +92,22 @@ public class AskGetSugar : SimulationTask
         {
             case 0:
                 {
-                    if (!currentForgotSugar.IsNull) { EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentForgotSugar)); }
+                    if (!currentForgotSugar.IsNull) { EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentForgotSugar)); }
                     break;
                 }
             case 1:
                 {
-                    if (!currentBringSugarSam.IsNull) { EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentBringSugarSam)); }
+                    if (!currentBringSugarSam.IsNull) { EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentBringSugarSam)); }
                     break;
                 }
             case 2:
                 {
-                    if (!currentSorryRobin.IsNull) { EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentSorryRobin)); }
+                    if (!currentSorryRobin.IsNull) { EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentSorryRobin)); }
                     break;
                 }
             case 3:
                 {
-                    if (!currentSmallCabinet.IsNull) { EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentSmallCabinet)); }
+                    if (!currentSmallCabinet.IsNull) { EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentSmallCabinet)); }
                     break;
                 }
             case 4:
@@ -123,7 +123,7 @@ public class AskGetSugar : SimulationTask
 
     private void SugarPlaced(OnSugarPlacedDown evt)
     {
-        EventBus<OnJulietteFinishedTalk>.OnEvent -= JulietteFinishedTalk;
+        EventBus<OnNPCFinishedTalk>.OnEvent -= JulietteFinishedTalk;
         EventBus<OnShowIndicator>.Publish(new OnShowIndicator(false));
         timer.StopTimer();
         FinishTask();

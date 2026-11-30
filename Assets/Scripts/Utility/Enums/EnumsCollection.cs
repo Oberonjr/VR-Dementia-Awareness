@@ -7,7 +7,7 @@ public enum Mood { Neutral, Happy, Sad, Nostalgic, Furious, Anxious }
 
 public enum TutorialType { Turning, Moving, MenuOpen, Grab, None }
 public enum IndicatorHUDs { PressSend, EnterHome, SugarPickup }
-public enum JulietteAnimations { OpenDoor, Walk, Sit, IdleStand }
+public enum NPCAnimations { OpenDoor, Walk, Sit, IdleStand }
 
 public enum CurrentLanguage{English, Dutch}
 // Used for the StoryBeat system to determine if the story should move to a specific other beat or continue in the same context

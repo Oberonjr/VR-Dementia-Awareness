@@ -76,7 +76,7 @@ namespace VRD_AIProviders
             {
                 disablePending = false;
                 EventBus<OnRequestTalk>.OnEvent += HandleRequestTalk;
-                EventBus<OnJulietteFinishedTalk>.OnEvent += HandleSpeechFinished;
+                EventBus<OnNPCFinishedTalk>.OnEvent += HandleSpeechFinished;
                 voiceManager.OnProcessingStarted += HandleProcessingStarted;
                 voiceManager.OnProcessingFinished += HandleProcessingFinished;
 
@@ -95,7 +95,7 @@ namespace VRD_AIProviders
             else
             {
                 EventBus<OnRequestTalk>.OnEvent -= HandleRequestTalk;
-                EventBus<OnJulietteFinishedTalk>.OnEvent -= HandleSpeechFinished;
+                EventBus<OnNPCFinishedTalk>.OnEvent -= HandleSpeechFinished;
 
                 if (voiceManager != null)
                 {
@@ -153,16 +153,16 @@ namespace VRD_AIProviders
             EventBus<OnShowProcessing>.Publish(new OnShowProcessing());
         }
 
-        // Normal turn: speech is already playing here, so wait for OnJulietteFinishedTalk.
+        // Normal turn: speech is already playing here, so wait for OnNPCFinishedTalk.
         // Early exits (no audio / empty transcript / TTS failed): nothing is playing, so release now.
-        // Otherwise those paths soft-lock, because OnJulietteFinishedTalk never comes.
+        // Otherwise those paths soft-lock, because OnNPCFinishedTalk never comes.
         private void HandleProcessingFinished()
         {
             if (voiceManager.IsSpeaking) { state = TalkState.Speaking; }
             else { Release(); }
         }
 
-        private void HandleSpeechFinished(OnJulietteFinishedTalk evt) => Release();
+        private void HandleSpeechFinished(OnNPCFinishedTalk evt) => Release();
 
         private void BeginRecording()
         {
@@ -177,7 +177,7 @@ namespace VRD_AIProviders
             voiceManager.StopRecordingAndProcess();
         }
 
-        // Only releases from Processing/Speaking. A late OnJulietteFinishedTalk (TTS-failure path, or a PlayVoice line)
+        // Only releases from Processing/Speaking. A late OnNPCFinishedTalk (TTS-failure path, or a PlayVoice line)
         // must not reset a recording the player has already started.
         private void Release()
         {

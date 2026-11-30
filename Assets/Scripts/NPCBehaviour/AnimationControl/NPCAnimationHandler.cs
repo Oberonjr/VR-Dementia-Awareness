@@ -1,25 +1,27 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// Handles queuing and execution of character animations, synchronized with position adjustments and event-driven triggers
 /// Would be better to have the animations work smoothly (with no manual position adjustments), but this will do for the moment
 /// </summary>
-public class JulietteAnimationHandler : MonoBehaviour
+public class NPCAnimationHandler : MonoBehaviour
 {
     [Header("Animation Setup")]
-    [SerializeField] private JulietteAnimationInfo[] julietteAnimInfo;
+    [FormerlySerializedAs("julietteAnimInfo")]
+    [SerializeField] private NPCAnimationInfo[] npcAnimInfo;
     [SerializeField] private Animator doorAnim;
 
-    private Dictionary<JulietteAnimations, GameObject> animInfo = new Dictionary<JulietteAnimations, GameObject>();
-    private Animator julietteAnim;
+    private Dictionary<NPCAnimations, GameObject> animInfo = new Dictionary<NPCAnimations, GameObject>();
+    private Animator npcAnimator;
     private Queue<AnimationQueueItem> animationQueue = new Queue<AnimationQueueItem>();
     private bool isPlayingQueue;
 
     private void Start()
     {
-        julietteAnim = GetComponent<Animator>();
+        npcAnimator = GetComponent<Animator>();
 
         EventBus<OnOpenDoorAnim>.OnEvent += OpenDoorAnim;
         EventBus<OnWalkAnim>.OnEvent += WalkAnim;
@@ -27,13 +29,13 @@ public class JulietteAnimationHandler : MonoBehaviour
         EventBus<OnIdleAnim>.OnEvent += IdleAnim;
 
         // Map animation types to their respective start positions
-        if (julietteAnimInfo != null)
+        if (npcAnimInfo != null)
         {
-            for (int i = 0; i < julietteAnimInfo.Length; i++)
+            for (int i = 0; i < npcAnimInfo.Length; i++)
             {
-                if (julietteAnimInfo[i].startPosition != null)
+                if (npcAnimInfo[i].startPosition != null)
                 {
-                    animInfo.Add(julietteAnimInfo[i].animationType, julietteAnimInfo[i].startPosition);
+                    animInfo.Add(npcAnimInfo[i].animationType, npcAnimInfo[i].startPosition);
                 }
             }
         }
@@ -49,25 +51,25 @@ public class JulietteAnimationHandler : MonoBehaviour
 
     private void OpenDoorAnim(OnOpenDoorAnim evt)
     {
-        QueueAnimation("OpenDoor", JulietteAnimations.OpenDoor);
+        QueueAnimation("OpenDoor", NPCAnimations.OpenDoor);
     }
 
     private void WalkAnim(OnWalkAnim evt)
     {
-        QueueAnimation("Walk", JulietteAnimations.Walk);
+        QueueAnimation("Walk", NPCAnimations.Walk);
     }
 
     private void SitAnim(OnSitAnim evt)
     {
-        QueueAnimation("SitDown", JulietteAnimations.Sit);
+        QueueAnimation("SitDown", NPCAnimations.Sit);
     }
 
     private void IdleAnim(OnIdleAnim evt)
     {
-        QueueAnimation("Idle", JulietteAnimations.IdleStand);
+        QueueAnimation("Idle", NPCAnimations.IdleStand);
     }
 
-    private void QueueAnimation(string triggerName, JulietteAnimations animType)
+    private void QueueAnimation(string triggerName, NPCAnimations animType)
     {
         animationQueue.Enqueue(new AnimationQueueItem(triggerName, animType));
 
@@ -89,7 +91,7 @@ public class JulietteAnimationHandler : MonoBehaviour
                 transform.rotation = animInfo[current.animType].transform.rotation;
             }
 
-            if (julietteAnim != null)
+            if (npcAnimator != null)
             {
                 yield return StartCoroutine(WaitForCurrentAnimation(current.animType, current.triggerName));
             }
@@ -98,33 +100,33 @@ public class JulietteAnimationHandler : MonoBehaviour
         isPlayingQueue = false;
     }
 
-    private IEnumerator WaitForCurrentAnimation(JulietteAnimations animType, string triggerName)
+    private IEnumerator WaitForCurrentAnimation(NPCAnimations animType, string triggerName)
     {
-        if (julietteAnim == null) { yield break; }
+        if (npcAnimator == null) { yield break; }
 
-        AnimatorStateInfo initialState = julietteAnim.GetCurrentAnimatorStateInfo(0);
-        julietteAnim.SetTrigger(triggerName);
+        AnimatorStateInfo initialState = npcAnimator.GetCurrentAnimatorStateInfo(0);
+        npcAnimator.SetTrigger(triggerName);
 
         if (triggerName == "OpenDoor") { doorAnim.SetTrigger(triggerName); }
 
         // Wait until the transition to the new animation state begins
-        while (julietteAnim.GetCurrentAnimatorStateInfo(0).fullPathHash == initialState.fullPathHash && !julietteAnim.IsInTransition(0))
+        while (npcAnimator.GetCurrentAnimatorStateInfo(0).fullPathHash == initialState.fullPathHash && !npcAnimator.IsInTransition(0))
         {
             yield return null;
         }
 
         // Wait for the transition to complete
-        while (julietteAnim.IsInTransition(0))
+        while (npcAnimator.IsInTransition(0))
         {
             yield return null;
         }
 
         // Wait until the animation reaches its final phase
-        while (julietteAnim.GetCurrentAnimatorStateInfo(0).normalizedTime < 0.95f)
+        while (npcAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime < 0.95f)
         {
             yield return null;
         }
 
-        EventBus<OnJulietteAnimFinished>.Publish(new OnJulietteAnimFinished(animType));
+        EventBus<OnNPCAnimFinished>.Publish(new OnNPCAnimFinished(animType));
     }
 }

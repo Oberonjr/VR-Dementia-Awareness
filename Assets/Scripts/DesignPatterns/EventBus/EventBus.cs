@@ -56,9 +56,9 @@ public class OnTurned : Event
 
 #endregion
 
-#region JulietteAnimations
+#region NPCAnimations
 
-// Juliette Animation. Look at names, they describe their purpose well ;)
+// NPC Animation. Look at names, they describe their purpose well ;)
 public class OnOpenDoorAnim : Event
 {
     public OnOpenDoorAnim() { }
@@ -79,20 +79,20 @@ public class OnIdleAnim : Event
     public OnIdleAnim() { }
 }
 
-public class OnJulietteAnimFinished : Event
+public class OnNPCAnimFinished : Event
 {
     // Important to know which animation finishes, to be able to queue them properly
-    public OnJulietteAnimFinished(JulietteAnimations animationType) 
+    public OnNPCAnimFinished(NPCAnimations animationType) 
     {
         this.animationType = animationType;
     }
 
-    public JulietteAnimations animationType;
+    public NPCAnimations animationType;
 }
 
 #endregion
 
-#region JulietteTalk
+#region NPCTalk
 
 public class OnRequestTalk : Event
 {
@@ -100,21 +100,21 @@ public class OnRequestTalk : Event
     public OnRequestTalk() { }
 }
 
-public class OnJulietteTalk : Event
+public class OnNPCTalk : Event
 {
-    // Used to make Juliette talk
+    // Used to make the NPC talk
     // This ensures the audio is coming from the right direction
-    public OnJulietteTalk(EventReference phrase)
+    public OnNPCTalk(EventReference phrase)
     {
         this.phrase = phrase;
     }
     public EventReference phrase;
 }
 
-public class OnJulietteFinishedTalk : Event
+public class OnNPCFinishedTalk : Event
 {
-    // Triggered when Juliette stops talking
-    public OnJulietteFinishedTalk() { }
+    // Triggered when the NPC stops talking
+    public OnNPCFinishedTalk() { }
 }
 
 #endregion
@@ -145,10 +145,10 @@ public class OnEnterBuilding : Event
     public OnEnterBuilding() { }
 }
 
-public class OnJulietteSitDown : Event
+public class OnNPCSitDown : Event
 {
-    // Triggered after Juliette sat down
-    public OnJulietteSitDown() { }
+    // Triggered after the NPC sat down
+    public OnNPCSitDown() { }
 }
 
 public class OnSugarPlacedDown : Event
@@ -238,7 +238,7 @@ public class OnShowAfterDiscard : Event
 
 public class OnHideTalk : Event
 {
-    // Hide everything, regarding Juliette Talk UI
+    // Hide everything, regarding the NPC talk UI
     public OnHideTalk() { }
 }
 

@@ -31,7 +31,7 @@ public class HouseEntered : SimulationTask
     {
         LocalizationSettings.SelectedLocaleChanged -= HandleLocalizationChanged;
         EventBus<OnEnterBuilding>.OnEvent -= BuildingEntered;
-        EventBus<OnJulietteAnimFinished>.OnEvent -= JulietteSitDown;
+        EventBus<OnNPCAnimFinished>.OnEvent -= JulietteSitDown;
         timer.OnTimerFinished -= PlayVoice;
     }
 
@@ -42,18 +42,18 @@ public class HouseEntered : SimulationTask
 
     private void PlayVoice()
     {
-        EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentSitDown));
+        EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentSitDown));
         EventBus<OnWalkAnim>.Publish(new OnWalkAnim());
 
-        EventBus<OnJulietteAnimFinished>.OnEvent += JulietteSitDown;
+        EventBus<OnNPCAnimFinished>.OnEvent += JulietteSitDown;
     }
 
-    private void JulietteSitDown(OnJulietteAnimFinished evt)
+    private void JulietteSitDown(OnNPCAnimFinished evt)
     {
-        if (evt.animationType != JulietteAnimations.Walk) { return; }
+        if (evt.animationType != NPCAnimations.Walk) { return; }
 
         EventBus<OnSitAnim>.Publish(new OnSitAnim());
-        EventBus<OnJulietteAnimFinished>.OnEvent -= JulietteSitDown;
+        EventBus<OnNPCAnimFinished>.OnEvent -= JulietteSitDown;
         FinishTask();
     }
 
