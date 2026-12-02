@@ -2,6 +2,7 @@
 using UnityEngine.SceneManagement;
 using Udar.SceneManager;
 
+#if UNITY_EDITOR
 public class InputSceneManager : MonoBehaviour
 {
     private SceneField _sceneAsset;
@@ -11,3 +12,4 @@ public class InputSceneManager : MonoBehaviour
         SceneManager.LoadScene(_sceneAsset.Name);
     }
 }
+#endif
