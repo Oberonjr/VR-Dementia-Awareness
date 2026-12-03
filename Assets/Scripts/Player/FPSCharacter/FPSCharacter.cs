@@ -101,7 +101,7 @@ public class FPSCharacter : MonoBehaviour, IActiveState
             targetVelocity.y = rb.linearVelocity.y;
         
         rb.linearVelocity = targetVelocity;
-        Debug.Log(targetVelocity);
+        //Debug.Log(targetVelocity);
     }
 
     private void HandleInteractionInput()
