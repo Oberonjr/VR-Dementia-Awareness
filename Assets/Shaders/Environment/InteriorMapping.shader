@@ -65,6 +65,19 @@ Shader "Custom/URP/InteriorMapping"
         [NoScaleOffset] _LivingCube   ("Living Room Cubemap (ground, right)", Cube) = "white" {}
         [NoScaleOffset] _Bedroom1Cube ("Bedroom 1 Cubemap (upper, left)",   Cube) = "white" {}
         [NoScaleOffset] _Bedroom2Cube ("Bedroom 2 Cubemap (upper, right)",  Cube) = "white" {}
+        // Room sets: each HOUSE randomly gets set A, B or C (all its rooms match).
+        // The weights say how common each set is (0 = never used).
+        _StyleAWeight ("Style A Weight (cubemaps above)", Range(0, 1)) = 1
+        _StyleBWeight ("Style B Weight", Range(0, 1)) = 1
+        _StyleCWeight ("Style C Weight", Range(0, 1)) = 1
+        [NoScaleOffset] _HallwayCubeB  ("Hallway Cubemap B",     Cube) = "white" {}
+        [NoScaleOffset] _LivingCubeB   ("Living Room Cubemap B", Cube) = "white" {}
+        [NoScaleOffset] _Bedroom1CubeB ("Bedroom 1 Cubemap B",   Cube) = "white" {}
+        [NoScaleOffset] _Bedroom2CubeB ("Bedroom 2 Cubemap B",   Cube) = "white" {}
+        [NoScaleOffset] _HallwayCubeC  ("Hallway Cubemap C",     Cube) = "white" {}
+        [NoScaleOffset] _LivingCubeC   ("Living Room Cubemap C", Cube) = "white" {}
+        [NoScaleOffset] _Bedroom1CubeC ("Bedroom 1 Cubemap C",   Cube) = "white" {}
+        [NoScaleOffset] _Bedroom2CubeC ("Bedroom 2 Cubemap C",   Cube) = "white" {}
 
         [Header(Variety)]
         _LitChance ("Rooms With Lights On", Range(0, 1)) = 1
@@ -79,6 +92,16 @@ Shader "Custom/URP/InteriorMapping"
         [NoScaleOffset] _CurtainClosedTex ("Closed Atlas (RGB, Coverage A)", 2D) = "gray" {}
         [NoScaleOffset] _CurtainOpenTex ("Open Atlas (RGB, Coverage A)", 2D) = "gray" {}
         _CurtainGrid ("Atlas Columns (X) Rows (Y), both atlases", Vector) = (2, 2, 0, 0)
+        // NEW layout: one square texture PER STYLE. Left column = narrow window
+        // (Bedroom 2, hallway), right column = wide window (Living Room, Bedroom 1).
+        // Top row = Open, bottom row = Closed. Replaces the two atlases above when ticked.
+        [Toggle(_CURTAIN_STYLE_TEX)] _CurtainStyleTex ("Use Per-Style Textures (new layout)", Float) = 0
+        [NoScaleOffset] _CurtainVenetianTex ("Venetian Blinds Texture", 2D) = "gray" {}
+        [NoScaleOffset] _CurtainWoodenTex   ("Wooden Blinds Texture", 2D) = "gray" {}
+        [NoScaleOffset] _CurtainRollerTex   ("Roller Blind Texture", 2D) = "gray" {}
+        [NoScaleOffset] _CurtainCurtainsTex ("Curtains Texture", 2D) = "gray" {}
+        _CurtainColSplit ("Narrow | Wide Column Split (U)", Range(0.1, 0.9)) = 0.362
+        _CurtainRowSplit ("Closed | Open Row Split (V)", Range(0.1, 0.9)) = 0.5
         _CurtainChance ("Windows With Curtains", Range(0, 1)) = 1
         _CurtainDepth ("Curtain Distance Behind Glass", Range(0, 0.2)) = 0.02
         _CurtainTint ("Curtain Tint", Color) = (1, 1, 1, 1)
@@ -147,6 +170,9 @@ Shader "Custom/URP/InteriorMapping"
             half4  _LivingCube_HDR;
             half4  _Bedroom1Cube_HDR;
             half4  _Bedroom2Cube_HDR;
+            half   _StyleAWeight;
+            half   _StyleBWeight;
+            half   _StyleCWeight;
             float4 _CurtainGrid;
             half   _CurtainChance;
             half   _CurtainDepth;
@@ -165,6 +191,8 @@ Shader "Custom/URP/InteriorMapping"
             float  _Bedroom2CurtainClosed;
             float  _DoorSide;
             float  _DoorStyle;
+            float  _CurtainColSplit;
+            float  _CurtainRowSplit;
         CBUFFER_END
         ENDHLSL
 
@@ -186,6 +214,7 @@ Shader "Custom/URP/InteriorMapping"
             #pragma shader_feature_local _INTERIOR_CUBEMAP
             #pragma shader_feature_local _HOUSE_LAYOUT
             #pragma shader_feature_local _CURTAINS_ON
+            #pragma shader_feature_local_fragment _CURTAIN_STYLE_TEX
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             // Reflection probes (incl. Forward+ / cluster path used by the Quest build)
@@ -201,17 +230,31 @@ Shader "Custom/URP/InteriorMapping"
             TEXTURE2D(_CurtainClosedTex); SAMPLER(sampler_CurtainClosedTex);
             TEXTURE2D(_CurtainOpenTex);   SAMPLER(sampler_CurtainOpenTex);
             TEXTURE2D(_DoorCurtainTex); SAMPLER(sampler_DoorCurtainTex);
+            // Per-style textures share ONE sampler (keeps the sampler count low for Quest).
+            TEXTURE2D(_CurtainVenetianTex); SAMPLER(sampler_CurtainVenetianTex);
+            TEXTURE2D(_CurtainWoodenTex);
+            TEXTURE2D(_CurtainRollerTex);
+            TEXTURE2D(_CurtainCurtainsTex);
             TEXTURECUBE(_RoomCube); SAMPLER(sampler_RoomCube);
             TEXTURECUBE(_HallwayCube);  SAMPLER(sampler_HallwayCube);
             TEXTURECUBE(_LivingCube);   SAMPLER(sampler_LivingCube);
             TEXTURECUBE(_Bedroom1Cube); SAMPLER(sampler_Bedroom1Cube);
             TEXTURECUBE(_Bedroom2Cube); SAMPLER(sampler_Bedroom2Cube);
+            TEXTURECUBE(_HallwayCubeB);     // style B: sampled with sampler_HallwayCube
+            TEXTURECUBE(_LivingCubeB);
+            TEXTURECUBE(_Bedroom1CubeB);
+            TEXTURECUBE(_Bedroom2CubeB);
+            TEXTURECUBE(_HallwayCubeC);     // style C: also sampler_HallwayCube
+            TEXTURECUBE(_LivingCubeC);
+            TEXTURECUBE(_Bedroom1CubeC);
+            TEXTURECUBE(_Bedroom2CubeC);
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
                 float2 uv         : TEXCOORD0;
+                float4 color      : COLOR;      // HouseID baked in Blender (R,G = per-house id)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -222,6 +265,7 @@ Shader "Custom/URP/InteriorMapping"
                 float3 positionWS : TEXCOORD1;
                 float3 normalWS   : TEXCOORD2;
                 half   fogFactor  : TEXCOORD3;
+                nointerpolation float2 houseId : TEXCOORD4;   // flat: same value on every pixel of the plane
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -247,6 +291,9 @@ Shader "Custom/URP/InteriorMapping"
                 OUT.normalWS   = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.uv         = IN.uv * _RoomsPerWindow.xy;
                 OUT.fogFactor  = ComputeFogFactor(p.positionCS.z);
+                // Snap to the exact 0-255 byte value, so the id is a clean whole
+                // number (tiny float noise would flip the random picks per pixel).
+                OUT.houseId    = round(IN.color.rg * 255.0);
                 return OUT;
             }
 
@@ -299,9 +346,13 @@ Shader "Custom/URP/InteriorMapping"
                 roomSlot = (int)(right + upper * 2.0);
                 // Narrow room = ray crosses its width faster; depth stays shared.
                 rayTS.xy /= cellScale;
-                // Unique id per room AND per house (house = object position).
+                // Unique id per room AND per house. Two sources, added together:
+                //  - houseId: vertex colour baked per glass plane in Blender, so many
+                //    houses in ONE mesh still differ (and survives static batching).
+                //  - housePos: object position, for houses that are separate objects.
                 float3 housePos = GetObjectToWorldMatrix()._m03_m13_m23;
-                roomId = roomId * 2.0 + float2(right, upper) + housePos.xz * 0.37 + housePos.y * 0.11;
+                roomId = roomId * 2.0 + float2(right, upper) + housePos.xz * 0.37 + housePos.y * 0.11
+                       + IN.houseId * 0.731;
             #endif
 
                 float2 rndA   = Hash22(roomId + _Seed * 17.13);
@@ -375,13 +426,47 @@ Shader "Custom/URP/InteriorMapping"
                     k = clamp(k, 0.0, cells - 1.0);
                     curtainCell = float2(fmod(k, _CurtainGrid.x), floor(k / _CurtainGrid.x));
                 }
+                half4  curtain;
+            #if defined(_CURTAIN_STYLE_TEX)
+                // NEW: one texture per style (curtainCell.x + 2*curtainCell.y = 0 Venetian,
+                // 1 Wooden, 2 Roller, 3 Curtains). Inside it, pick a rectangle:
+                // column = window width (narrow / wide), row = open (top) / closed (bottom).
+                float  styleIdx = curtainCell.x + curtainCell.y * _CurtainGrid.x;
+                float  isWide   = (float)(roomSlot == 1 || roomSlot == 2);   // living room, bedroom 1
+                float4 rect;    // xy = bottom-left corner, zw = size (texture UV)
+                rect.x = isWide * _CurtainColSplit;
+                rect.z = isWide > 0.5 ? 1.0 - _CurtainColSplit : _CurtainColSplit;
+                rect.y = closed > 0.5 ? 0.0 : _CurtainRowSplit;
+                rect.w = closed > 0.5 ? _CurtainRowSplit : 1.0 - _CurtainRowSplit;
+                float2 curtainAtlas = rect.xy + clamp(curtainUV, 0.002, 0.998) * rect.zw;
+                float2 cGradScale   = float2(stretch, 1.0) * rect.zw / cellScale;
+                float2 cDx = duvdx * cGradScale;
+                float2 cDy = duvdy * cGradScale;
+                if (useDoor > 0.5)  // door keeps its own 4-cells-side-by-side texture
+                {
+                    curtainAtlas = (curtainCell + clamp(curtainUV, 0.002, 0.998)) / float2(4.0, 1.0);
+                    cGradScale   = float2(stretch, 1.0) / (float2(4.0, 1.0) * cellScale);
+                    cDx = duvdx * cGradScale;
+                    cDy = duvdy * cGradScale;
+                }
+                // Only ONE texture is read per pixel.
+                [branch] if (useDoor > 0.5)
+                    curtain = SAMPLE_TEXTURE2D_GRAD(_DoorCurtainTex, sampler_DoorCurtainTex, curtainAtlas, cDx, cDy);
+                else if (styleIdx < 0.5)
+                    curtain = SAMPLE_TEXTURE2D_GRAD(_CurtainVenetianTex, sampler_CurtainVenetianTex, curtainAtlas, cDx, cDy);
+                else if (styleIdx < 1.5)
+                    curtain = SAMPLE_TEXTURE2D_GRAD(_CurtainWoodenTex,   sampler_CurtainVenetianTex, curtainAtlas, cDx, cDy);
+                else if (styleIdx < 2.5)
+                    curtain = SAMPLE_TEXTURE2D_GRAD(_CurtainRollerTex,   sampler_CurtainVenetianTex, curtainAtlas, cDx, cDy);
+                else
+                    curtain = SAMPLE_TEXTURE2D_GRAD(_CurtainCurtainsTex, sampler_CurtainVenetianTex, curtainAtlas, cDx, cDy);
+            #else
                 // Door texture = 4 tall cells side by side; room texture = _CurtainGrid.
                 float2 grid         = useDoor > 0.5 ? float2(4.0, 1.0) : _CurtainGrid.xy;
                 float2 curtainAtlas = (curtainCell + clamp(curtainUV, 0.002, 0.998)) / grid;
                 float2 cGradScale   = float2(stretch, 1.0) / (grid * cellScale);
                 float2 cDx = duvdx * cGradScale;
                 float2 cDy = duvdy * cGradScale;
-                half4  curtain;
                 // Only ONE of the three textures is read per pixel.
                 [branch] if (useDoor > 0.5)
                     curtain = SAMPLE_TEXTURE2D_GRAD(_DoorCurtainTex, sampler_DoorCurtainTex, curtainAtlas, cDx, cDy);
@@ -389,6 +474,7 @@ Shader "Custom/URP/InteriorMapping"
                     curtain = SAMPLE_TEXTURE2D_GRAD(_CurtainClosedTex, sampler_CurtainClosedTex, curtainAtlas, cDx, cDy);
                 else
                     curtain = SAMPLE_TEXTURE2D_GRAD(_CurtainOpenTex, sampler_CurtainOpenTex, curtainAtlas, cDx, cDy);
+            #endif
             #endif
 
             #if defined(_INTERIOR_CUBEMAP)
@@ -416,7 +502,41 @@ Shader "Custom/URP/InteriorMapping"
                 float3 hitDy = ddy(hit);
                 float4 cubeSample;
                 float4 cubeHDR;
-                [branch] if (roomSlot == 0)
+                // Room set: one random pick per HOUSE (not per room), so a whole
+                // house is style A, B or C. The weights set how common each one is.
+                float houseRnd = Hash22(housePos.xz * 0.37 + housePos.y * 0.11
+                                        + IN.houseId * 0.731 + _Seed * 17.13 + 211.9).x;
+                float wSum   = max(_StyleAWeight + _StyleBWeight + _StyleCWeight, 1e-4);
+                float pick   = houseRnd * wSum;
+                bool  styleC = pick >= _StyleAWeight + _StyleBWeight && _StyleCWeight > 0;
+                bool  styleB = !styleC && pick >= _StyleAWeight && _StyleBWeight > 0;
+                // Style B/C cubemaps reuse the hallway sampler (same settings, keeps
+                // the sampler count low for Quest).
+                [branch] if (styleC)
+                {
+                    cubeHDR = float4(1, 1, 0, 0);   // plain LDR strips
+                    [branch] if (roomSlot == 0)
+                        cubeSample = _HallwayCubeC.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                    else if (roomSlot == 1)
+                        cubeSample = _LivingCubeC.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                    else if (roomSlot == 2)
+                        cubeSample = _Bedroom1CubeC.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                    else
+                        cubeSample = _Bedroom2CubeC.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                }
+                else if (styleB)
+                {
+                    cubeHDR = float4(1, 1, 0, 0);   // plain LDR strips
+                    [branch] if (roomSlot == 0)
+                        cubeSample = _HallwayCubeB.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                    else if (roomSlot == 1)
+                        cubeSample = _LivingCubeB.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                    else if (roomSlot == 2)
+                        cubeSample = _Bedroom1CubeB.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                    else
+                        cubeSample = _Bedroom2CubeB.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
+                }
+                else if (roomSlot == 0)
                 {
                     cubeSample = _HallwayCube.SampleGrad(sampler_HallwayCube, hit, hitDx, hitDy);
                     cubeHDR    = _HallwayCube_HDR;
