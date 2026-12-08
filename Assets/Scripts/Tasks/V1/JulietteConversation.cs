@@ -22,7 +22,7 @@ public class JulietteConversation : SimulationTask
     private void OnDestroy()
     {
         EventBus<OnRequestTalk>.OnEvent -= TriggerDialogue;
-        EventBus<OnJulietteFinishedTalk>.OnEvent -= SpeechFinished;
+        EventBus<OnNPCFinishedTalk>.OnEvent -= SpeechFinished;
 
         if (actionButton != null)
         {
@@ -109,12 +109,12 @@ public class JulietteConversation : SimulationTask
         GameManager.Instance.StopRecordingVoice();
         questionsAsked++;
         EventBus<OnHideTalk>.Publish(new OnHideTalk());
-        EventBus<OnJulietteFinishedTalk>.OnEvent += SpeechFinished;
+        EventBus<OnNPCFinishedTalk>.OnEvent += SpeechFinished;
     }
 
-    private void SpeechFinished(OnJulietteFinishedTalk evt)
+    private void SpeechFinished(OnNPCFinishedTalk evt)
     {
-        EventBus<OnJulietteFinishedTalk>.OnEvent -= SpeechFinished;
+        EventBus<OnNPCFinishedTalk>.OnEvent -= SpeechFinished;
 
         if (questionsAsked >= maxQuestions)
         {

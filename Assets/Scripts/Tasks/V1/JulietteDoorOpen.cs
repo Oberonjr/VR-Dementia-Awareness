@@ -56,7 +56,7 @@ public class JulietteDoorOpen : SimulationTask
         FinishTask();
     }
 
-    private void SetReminderTimer(OnJulietteFinishedTalk evt)
+    private void SetReminderTimer(OnNPCFinishedTalk evt)
     {
         if (isFinished) { return; }
         timer.Setup(remindAfterSeconds, true, true);
@@ -70,13 +70,13 @@ public class JulietteDoorOpen : SimulationTask
         {
             case 0:
                 {
-                    if (!currentGreeting.IsNull) { EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentGreeting)); }
-                    EventBus<OnJulietteFinishedTalk>.OnEvent += SetReminderTimer;
+                    if (!currentGreeting.IsNull) { EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentGreeting)); }
+                    EventBus<OnNPCFinishedTalk>.OnEvent += SetReminderTimer;
                     break;
                 }
             case 1:
                 {
-                    if (!currentComeIn.IsNull) { EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentComeIn)); }
+                    if (!currentComeIn.IsNull) { EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentComeIn)); }
                     break;
                 }
             case 2:

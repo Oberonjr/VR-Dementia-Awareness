@@ -66,8 +66,6 @@ public class ExpressionController : MonoBehaviour
 
         currentBreathingDuration = Random.Range(minBreathDuration, maxBreathDuration);
         targetBreathingWeight = Random.Range(minIntensity, maxIntensity);
-
-        EventBus<OnJulietteFinishedTalk>.OnEvent += EndMoodOnFinishTalking;
     }
 
     private void Update()
@@ -115,6 +113,7 @@ public class ExpressionController : MonoBehaviour
         else
         {
             currentEmotion = lastEmotion;
+            isCurrentlyNostalgic = false;
         }
 
         float targetHappyFull = 0.0f;
@@ -159,7 +158,12 @@ public class ExpressionController : MonoBehaviour
         float targetFurious = 0.0f;
         float targetAnxious = 0.0f;
 
-        if (isCurrentlyNostalgic)
+        bool speaking = voiceManager != null &&  voiceManager.IsSpeaking;
+        if (!speaking)
+        {
+            targetNeutral = 100.0f;
+        }
+        else if (isCurrentlyNostalgic)
         {
             targetNostalgic = 100.0f;
         }
@@ -197,11 +201,6 @@ public class ExpressionController : MonoBehaviour
         {
             GameManager.Instance.SetMoodPercentage(mood, newInt);
         }
-    }
-
-    private void EndMoodOnFinishTalking(OnJulietteFinishedTalk e)
-    {
-        GameManager.Instance.TransitionMood(GameManager.Instance.volumeconfig, moodTransitionTime);
     }
 
     private void HandleBreathing()

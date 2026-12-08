@@ -30,7 +30,7 @@ public class SugarBrought : SimulationTask
     {
         timer.OnTimerFinished -= PlayPhrase;
         LocalizationSettings.SelectedLocaleChanged -= HandleLocalizationChanged;
-        EventBus<OnJulietteFinishedTalk>.OnEvent -= PhraseFinished;
+        EventBus<OnNPCFinishedTalk>.OnEvent -= PhraseFinished;
     }
 
     public override void StartTask()
@@ -41,11 +41,11 @@ public class SugarBrought : SimulationTask
 
     public void PlayPhrase()
     {
-        EventBus<OnJulietteFinishedTalk>.OnEvent += PhraseFinished;
-        EventBus<OnJulietteTalk>.Publish(new OnJulietteTalk(currentGoAhead));
+        EventBus<OnNPCFinishedTalk>.OnEvent += PhraseFinished;
+        EventBus<OnNPCTalk>.Publish(new OnNPCTalk(currentGoAhead));
     }
 
-    private void PhraseFinished(OnJulietteFinishedTalk evt)
+    private void PhraseFinished(OnNPCFinishedTalk evt)
     {
         FinishTask();
     }
