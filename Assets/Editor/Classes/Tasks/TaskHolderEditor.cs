@@ -17,6 +17,7 @@ public class TaskHolderEditor : Editor
     public override void OnInspectorGUI()
     {
         base.OnInspectorGUI();
+        if (!Application.isPlaying) return;
         
         // We create a debugging label to see which task is active.
         // Additionally, we also add a button to end the task early.

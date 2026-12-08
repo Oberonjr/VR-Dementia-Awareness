@@ -12,7 +12,7 @@ namespace VRD_TaskSystem
         [SerializeField, Tooltip("Description of the task. Can be used for UI integration.")]
         protected string description;
 
-        // These getters are used for the Unity Editor scripts.
+        // These getters are used for the Unity Editor scripts and potential UI elements.
         public string Name => name;
         public string Description => description;
         

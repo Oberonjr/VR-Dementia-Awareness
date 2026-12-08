@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace VRD_TaskSystem
 {
@@ -11,9 +12,11 @@ namespace VRD_TaskSystem
     [Serializable]
     public class ScriptingTask : Task
     {
+        [FormerlySerializedAs("taskCaller")]
+        [FormerlySerializedAs("target")]
         [Header("Assigning Script/Object settings")]
         [SerializeField, Tooltip("Assign an game object with a Task Caller component to link the object with this task.")]
-        private TaskCaller target;
+        private TaskCaller targetObjectTaskCaller;
         [SerializeField, Tooltip("Enables the object once the task starts")]
         private bool enableObjectOnStart;
         [SerializeField]
@@ -22,11 +25,11 @@ namespace VRD_TaskSystem
     
         public override void StartTask(object argument = null)
         {
-            if (target == null) return;
+            if (targetObjectTaskCaller == null) return;
         
-            if (enableObjectOnStart) target.gameObject.SetActive(true);
+            if (enableObjectOnStart) targetObjectTaskCaller.gameObject.SetActive(true);
         
-            target.SetTask(this);
+            targetObjectTaskCaller.SetTask(this);
         
             base.StartTask(argument);
         }
@@ -34,7 +37,7 @@ namespace VRD_TaskSystem
         public override void EndTask()
         {
             base.EndTask();
-            if (DisableObjectOnEnd) target.gameObject.SetActive(false);
+            if (DisableObjectOnEnd) targetObjectTaskCaller.gameObject.SetActive(false);
         }
     }
 }
