@@ -3,26 +3,27 @@ using UnityEngine;
 
 namespace VRD_TaskSystem
 {
+    
+    /// <summary>
+    /// A timer task is used to force the player to wait a few seconds before continuing.
+    /// </summary>
     [Serializable]
     public class TimerTask : Task
     {
+        [Header("Timer Settings")]
         [SerializeField, Min(0)]
+        [Tooltip("The amount of seconds to wait before the task is finished.")]
         private float endTime = 5;
-        [SerializeField, Min(0)]
-        private float currentTime = 0;
         
-        [SerializeField]
         private Timer _timer;
-        private bool TimerStarted => _timer.didStart;
 
+        /// <summary>
+        /// Updates the timer when changing the values.
+        /// </summary>
         public override void OnValidate()
         {
-            if (currentTime > endTime)
-                currentTime = endTime;
-        
-            if (_timer == null)
+            if (_timer != null)
             {
-                _timer.SetCurrentPassedTime(currentTime);
                 _timer.SetWaitTime(endTime);
             }
         }
@@ -36,14 +37,12 @@ namespace VRD_TaskSystem
                 base.StartTask(argument);
 
                 _timer.Setup(endTime, false, true);
-                _timer.SetCurrentPassedTime(currentTime);
                 _timer.OnTimerFinished += this.EndTask;
             }
         }
 
         public override void EndTask()
         {
-            Debug.Log(_timer);
             if (_timer != null)
                 _timer.OnTimerFinished -= this.EndTask;
         

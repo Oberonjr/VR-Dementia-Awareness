@@ -6,12 +6,18 @@ namespace VRD_TaskSystem
     [Serializable]
     public class Task
     {
-        [SerializeField]
+        [Header("Task Information")]
+        [SerializeField, Tooltip("Name of the task. Can be used for UI integration.")]
         protected string name;
-        [SerializeField]
+        [SerializeField, Tooltip("Description of the task. Can be used for UI integration.")]
         protected string description;
 
-        protected bool taskStarted = false;
+        // These getters are used for the Unity Editor scripts and potential UI elements.
+        public string Name => name;
+        public string Description => description;
+        
+        protected bool taskActive = false;
+        public bool TaskActive => taskActive;
     
         public event Action onTaskStart, onTaskEnd;
 
@@ -19,14 +25,14 @@ namespace VRD_TaskSystem
         public virtual void StartTask(object argument = null)
         {
             onTaskStart?.Invoke();
-            taskStarted = true;
+            taskActive = true;
         }
     
         public virtual void EndTask()
         {
             Debug.Log("Task has ended. This task is called: " + name);
             onTaskEnd?.Invoke();
-            taskStarted = false;
+            taskActive = false;
         }
     
     

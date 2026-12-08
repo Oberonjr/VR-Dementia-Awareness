@@ -12,6 +12,11 @@ public class SpectatorFPSCharacter : FPSCharacter
         {
             col.enabled = false;
         }
+
+        if (TryGetComponent(out FPSCharacter character) && character != this)
+        {
+            character.enabled = false;
+        }
     }
 
     protected override void HandleMovement()

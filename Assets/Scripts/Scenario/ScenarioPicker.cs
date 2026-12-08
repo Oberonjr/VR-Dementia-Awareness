@@ -63,11 +63,24 @@ public class ScenarioPicker : MonoBehaviour
             float centerOffset = scenarioObjs.Count % 2f == 0 ? (spacing == 0 ? 0 : spacing / 2) : 0;
             
             // Set the spacing per object
-            float spacingOffset = (scenarioObjs.Count / 2f - 1) * spacing - i * spacing;
-            
+            float spacingOffsetX = (scenarioObjs.Count / 2f - 1) * spacing - i * spacing;
+            float spacingOffsetZ = (scenarioObjs.Count / 2f - 1) * spacing;
+
+            bool inverse = i < scenarioObjs.Count / 2f;
+            int subI = inverse ? i : (int)(i - scenarioObjs.Count / 2f);
+            // float t = (subI + 1) / (scenarioObjs.Count / 2f);
+            float t = scenarioObjs.Count > 1
+                ? (float)subI / (scenarioObjs.Count / 2 - 1)
+                : 0f;
+            float oldT = t;
+            // t = 1 - Mathf.Abs(t - 1);;
+            float inverseT = 1 - t;
+            scenarioObjs[i].rotation = Quaternion.Euler(0, 90 * (inverse ? inverseT * -1 : t), 0);
+            inverseT *= -1;
+            t *= -1;
             // Combine the offsets and set the position of each object
-            scenarioObjs[i].localPosition = new Vector3(-1 * (centerOffset + spacingOffset), 0, 0);
-            
+            scenarioObjs[i].localPosition = new Vector3(-1 * (centerOffset + spacingOffsetX), 0, spacingOffsetZ * (inverse ? inverseT : t));
+            Debug.Log($"Final result = {spacingOffsetZ * (inverse ? inverseT : t)} = {spacingOffsetZ} * {(inverse ? inverseT : t)}");
         }
     }
 }
