@@ -30,6 +30,10 @@ public class VoiceInteractionManager : MonoBehaviour
     private ISTTService stt;
     [SerializeField] private float chatLLMTemp = 0.7f;
     [SerializeField] private int chatLLMMaxTokens = 1024;
+    [Tooltip("Most player/NPC messages sent to the LLM (the system prompt is always sent). 0 = no limit.")]
+    [Min(0)] [SerializeField] private int maxHistoryMessages = 12;
+    [Tooltip("Log every LLM request body and any reasoning text. Off by default: it is spam and writes the player's conversation into the device log.")]
+    [SerializeField] private bool logLLMTraffic = false;
     
     
     [Header("SCENARIO")] [TextArea(5, 20)]
@@ -96,6 +100,8 @@ public class VoiceInteractionManager : MonoBehaviour
             throw new SystemException("Core rules not assigned or the rules were empty. Please assign a valid core rules.");
         }
         lastLanguage = currentLanguage;
+        history.MaxMessages = maxHistoryMessages;
+        OpenAICompatChatAdapter.LogTraffic = logLLMTraffic;
         storyBeatManager = StoryBeatManager.Instance;
         if (storyBeatManager != null) storyBeatManager.OnBeatChanged += HandleBeatChanged;
         //Concatenate the multiple sections into one prompt for the LLM
@@ -212,7 +218,8 @@ public class VoiceInteractionManager : MonoBehaviour
 
     /// <summary>
     /// The NPC speaks this exact text (emotion tags allowed) without a player turn.
-    /// No classifier, no MaxMessages count. Returns false and does nothing if not ready or busy.
+    /// No classifier, no MaxMessages count. If added to history on a judged beat, the player's reply to it is judged.
+    /// Returns false and does nothing if not ready or busy.
     /// </summary>
     public bool SpeakLine(string text, bool addToHistory = true)
     {
@@ -224,7 +231,8 @@ public class VoiceInteractionManager : MonoBehaviour
     /// <summary>
     /// The NPC speaks a line the LLM writes from this one-off instruction (e.g. "Greet the player and ask who they are."),
     /// without a player turn. The character, rules and current beat directive still apply through the system prompt.
-    /// No classifier, no MaxMessages count. Returns false and does nothing if not ready or busy.
+    /// No classifier, no MaxMessages count. If added to history on a judged beat, the player's reply to it is judged.
+    /// Returns false and does nothing if not ready or busy.
     /// </summary>
     public bool SpeakFromDirective(string directive, bool addToHistory = true)
     {
@@ -262,7 +270,15 @@ public class VoiceInteractionManager : MonoBehaviour
         }
 
         Debug.Log($"[NPC line] {text}");
-        if (addToHistory) history.AddAssistant(text);
+        if (addToHistory)
+        {
+            history.AddAssistant(text);
+            // Lets the judge run on the player's reply to this line: NeedsClassification wants one NPC turn on the beat.
+            // Only on judged beats (MaxMessages 0), so NPC-initiated lines don't use up a timed beat's MaxMessages.
+            if (storyBeatManager != null && storyBeatManager.CurrentStoryBeat != null &&
+                storyBeatManager.CurrentStoryBeat.MaxMessages == 0)
+                storyBeatManager.RegisterNpcTurn();
+        }
         await PlaySpeech(text);
 
         EndProcessing();

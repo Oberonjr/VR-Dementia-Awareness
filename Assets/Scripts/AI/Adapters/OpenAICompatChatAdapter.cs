@@ -12,6 +12,9 @@ namespace VRD_AIProviders
     /// </summary>
     public class OpenAICompatChatAdapter: ILLMService
     {
+        /// <summary>Log request bodies and reasoning text. Set from the VoiceInteractionManager inspector.</summary>
+        public static bool LogTraffic = false;
+
         private readonly ChatModelDefinition chatModel;
         public OpenAICompatChatAdapter(ChatModelDefinition chatModel)
         {
@@ -22,8 +25,9 @@ namespace VRD_AIProviders
         {
             if(!ProviderHttp.TryResolve(chatModel, "chat/completions", out var target, out string error))
                 return ChatResponse.Fail(error);
-            byte[] payload = Encoding.UTF8.GetBytes(BuildBody(request).ToString());
-            UnityEngine.Debug.Log($"[LLM] {chatModel.modelId} request:\n{BuildBody(request).ToString()}");
+            string body = BuildBody(request).ToString();
+            byte[] payload = Encoding.UTF8.GetBytes(body);
+            if (LogTraffic) UnityEngine.Debug.Log($"[LLM] {chatModel.modelId} request:\n{body}");
             using (var req = new UnityWebRequest(target.Url, UnityWebRequest.kHttpVerbPOST))
             {
                 req.uploadHandler = new UploadHandlerRaw(payload);
@@ -38,7 +42,7 @@ namespace VRD_AIProviders
                     if (text == null)
                         return ChatResponse.Fail($"No message content in response: {ProviderHttp.Preview(res.Body)}");
                     string reasoning = (string)choice["message"]?["reasoning"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(reasoning))
+                    if (LogTraffic && !string.IsNullOrWhiteSpace(reasoning))
                         UnityEngine.Debug.Log($"[LLM] {chatModel.modelId} reasoning:\n{reasoning}");
                     return ChatResponse.OK(text, (string)choice["finish_reason"]);
                 }

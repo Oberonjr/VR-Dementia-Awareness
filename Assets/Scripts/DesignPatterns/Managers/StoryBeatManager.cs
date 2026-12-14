@@ -120,6 +120,8 @@ public class StoryBeatManager : MonoBehaviour
         SetCurrentStoryBeat(beat, BeatTransitionReason.Jump);
     }
 
+    public bool Contains(StoryBeat beat) => beat != null && storyBeats.Contains(beat);
+
     public void EndStory()
     {
         if (_currentStoryBeat == null) return;
