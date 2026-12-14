@@ -32,9 +32,25 @@ namespace VRD_AIProviders
         private bool isActive = false;
 
         public bool IsActive => isActive;
-        
+
+        // One per scene: every instance would answer the same global OnRequestTalk event anyway.
+        // Not DontDestroyOnLoad, since it holds the scene's VoiceInteractionManager.
+        public static DialogueTalkManager Instance { get; private set; }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Debug.LogWarning($"[DialogueTalk] A DialogueTalkManager already exists on '{Instance.name}'. Destroying the extra one on '{name}'.", this);
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+        }
+
         private void Start()
         {
+            if (Instance != this) return;
             if (voiceManager == null)
             {
                 Debug.LogError("[DialogueTalk] No VoiceInteractionManager found! Drag the AI object into the slot.", this);
@@ -57,6 +73,7 @@ namespace VRD_AIProviders
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (storyBeatManager != null)
             {
                 storyBeatManager.OnBeatChanged -= HandleBeatChanged;

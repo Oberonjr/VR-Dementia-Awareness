@@ -30,6 +30,10 @@ public class VoiceInteractionManager : MonoBehaviour
     private ISTTService stt;
     [SerializeField] private float chatLLMTemp = 0.7f;
     [SerializeField] private int chatLLMMaxTokens = 1024;
+    [Tooltip("Most player/NPC messages sent to the LLM (the system prompt is always sent). 0 = no limit.")]
+    [Min(0)] [SerializeField] private int maxHistoryMessages = 12;
+    [Tooltip("Log every LLM request body and any reasoning text. Off by default: it is spam and writes the player's conversation into the device log.")]
+    [SerializeField] private bool logLLMTraffic = false;
     
     
     [Header("SCENARIO")] [TextArea(5, 20)]
@@ -96,6 +100,8 @@ public class VoiceInteractionManager : MonoBehaviour
             throw new SystemException("Core rules not assigned or the rules were empty. Please assign a valid core rules.");
         }
         lastLanguage = currentLanguage;
+        history.MaxMessages = maxHistoryMessages;
+        OpenAICompatChatAdapter.LogTraffic = logLLMTraffic;
         storyBeatManager = StoryBeatManager.Instance;
         if (storyBeatManager != null) storyBeatManager.OnBeatChanged += HandleBeatChanged;
         //Concatenate the multiple sections into one prompt for the LLM

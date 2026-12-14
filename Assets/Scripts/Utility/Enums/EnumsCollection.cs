@@ -16,3 +16,5 @@ public enum StoryProgressResult{Success = 0, Failure = 1, Continue = 2}
 // Was replaced by locomotion events, but perhaps might be useful still
 public enum JoystickDirection { Any, Up, Horizontal }
 public enum BeatTransitionReason {Start, Success, Failure, Timeout, Jump}
+// How a story action gets the NPC's line: spoken as written, written by the LLM from an instruction, or opening the current beat.
+public enum NpcLineSource { FixedText, Generated, FromBeatDirective }

@@ -1,46 +1,51 @@
-using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Events;
 
 /// <summary>
-/// Generic zone: fires UnityEvents when the player enters / leaves this trigger collider,
-/// and can play NPC lines on entry, retrying them while the player stays inside
-/// (NPC busy, or the story not yet on the line's beat).
+/// Runs story action lists when the player enters / leaves this trigger collider.
 /// </summary>
-[RequireComponent(typeof(Collider))]
+[RequiresTriggerCollider]
 public class PlayerTriggerZone : MonoBehaviour
 {
+    private enum FireMode { EveryTime, Once }
+
     [SerializeField] private string playerTag = "Player";
+    [Tooltip("Every Time: runs on every visit.\nOnce: only the first visit runs its enter and exit actions.")]
+    [SerializeField] private FireMode fireMode = FireMode.EveryTime;
+    [Tooltip("When the player leaves, stop enter actions that are still running (e.g. waiting for the NPC to be free).")]
+    [SerializeField] private bool stopEnterActionsOnExit = true;
 
-    [Header("Events")]
-    [SerializeField] private UnityEvent onPlayerEnter;
-    [SerializeField] private UnityEvent onPlayerExit;
+    [Header("On Player Enter")]
+    [SerializeReference, SubclassSelector]
+    private List<StoryAction> onEnter = new List<StoryAction>();
 
-    [Header("NPC lines - optional")]
-    [Tooltip("Tried when the player enters. A line that can't play yet (NPC busy, or the story isn't on its beat) is retried " +
-             "while the player stays inside, at most once per visit. Several ready lines play one after another, in list order.\n" +
-             "Don't also wire these into On Player Enter.")]
-    [SerializeField] private NpcLineTrigger[] npcLines = Array.Empty<NpcLineTrigger>();
-    [Tooltip("Seconds between retries while the player is inside.")]
-    [SerializeField] private float retryInterval = 0.25f;
+    [Header("On Player Exit")]
+    [SerializeReference, SubclassSelector]
+    private List<StoryAction> onExit = new List<StoryAction>();
 
     // A VR rig can have several colliders with the Player tag (body, head, hands): count them,
     // so enter/exit fire once per visit instead of once per collider.
     private int playerCollidersInside;
-    private bool[] pending;
-    private float nextRetryTime;
+    private bool visitCounts;
+    private bool hasFired;
+    private Coroutine enterRoutine;
 
     public bool PlayerInside => playerCollidersInside > 0;
 
-    private void Reset() => GetComponent<Collider>().isTrigger = true;
-
-    private void Awake() => pending = new bool[npcLines.Length];
+    private void Awake()
+    {
+        Collider zone = GetComponent<Collider>();
+        if (zone == null) Debug.LogError($"[PlayerTriggerZone] '{name}' has no collider, so it can never fire.", this);
+        else if (!zone.isTrigger) Debug.LogWarning($"[PlayerTriggerZone] '{name}' collider is not a trigger.", this);
+    }
 
     private void OnDisable()
     {
-        // Unity sends no OnTriggerExit for a zone that gets disabled, so forget who was inside.
+        // Unity sends no OnTriggerExit for a zone that gets disabled, and its coroutines stop with it.
         playerCollidersInside = 0;
-        Array.Clear(pending, 0, pending.Length);
+        visitCounts = false;
+        enterRoutine = null;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -50,9 +55,11 @@ public class PlayerTriggerZone : MonoBehaviour
         playerCollidersInside++;
         if (playerCollidersInside > 1) return;
 
-        onPlayerEnter?.Invoke();
-        for (int i = 0; i < npcLines.Length; i++) pending[i] = npcLines[i] != null;
-        TryPendingLines();
+        visitCounts = fireMode == FireMode.EveryTime || !hasFired;
+        if (!visitCounts) return;
+
+        hasFired = true;
+        enterRoutine = StartCoroutine(RunEnter());
     }
 
     private void OnTriggerExit(Collider other)
@@ -61,26 +68,20 @@ public class PlayerTriggerZone : MonoBehaviour
 
         playerCollidersInside--;
         if (playerCollidersInside > 0) return;
+        if (!visitCounts) return;
+        visitCounts = false;
 
-        Array.Clear(pending, 0, pending.Length);
-        onPlayerExit?.Invoke();
-    }
-
-    // Polled from Update rather than OnTriggerStay: Stay stops firing once the rigidbodies fall asleep
-    // (player standing still), which is exactly when the retry is needed.
-    private void Update()
-    {
-        if (!PlayerInside || Time.time < nextRetryTime) return;
-        nextRetryTime = Time.time + retryInterval;
-        TryPendingLines();
-    }
-
-    private void TryPendingLines()
-    {
-        for (int i = 0; i < npcLines.Length; i++)
+        if (stopEnterActionsOnExit && enterRoutine != null)
         {
-            if (!pending[i]) continue;
-            if (npcLines[i].CanPlayNow && npcLines[i].TryPlay()) pending[i] = false;
+            StopCoroutine(enterRoutine);
+            enterRoutine = null;
         }
+        StartCoroutine(StoryAction.RunAll(onExit, this));
+    }
+
+    private IEnumerator RunEnter()
+    {
+        yield return StoryAction.RunAll(onEnter, this);
+        enterRoutine = null;
     }
 }
