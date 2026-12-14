@@ -34,7 +34,8 @@ public class ScenarioPicker : MonoBehaviour
             
             scenarioObjs.Add(instantiatedUI.transform);
         }
-        SpaceOutScenarioObjects(scenarioObjs);
+        // SpaceOutScenarioObjects(scenarioObjs);
+        PositionObjects(scenarioObjs);
     }
 
     private bool FaultySetup()
@@ -66,8 +67,9 @@ public class ScenarioPicker : MonoBehaviour
             float spacingOffsetX = (scenarioObjs.Count / 2f - 1) * spacing - i * spacing;
             float spacingOffsetZ = (scenarioObjs.Count / 2f - 1) * spacing;
 
-            bool inverse = i < scenarioObjs.Count / 2f;
-            int subI = inverse ? i : (int)(i - scenarioObjs.Count / 2f);
+            float sideAmount = scenarioObjs.Count > 1 ? scenarioObjs.Count / 2f : 0;
+            bool inverse = i < sideAmount;
+            int subI = inverse ? i : (int)(i - sideAmount);
             // float t = (subI + 1) / (scenarioObjs.Count / 2f);
             float t = scenarioObjs.Count > 1
                 ? (float)subI / (scenarioObjs.Count / 2 - 1)
@@ -81,6 +83,31 @@ public class ScenarioPicker : MonoBehaviour
             // Combine the offsets and set the position of each object
             scenarioObjs[i].localPosition = new Vector3(-1 * (centerOffset + spacingOffsetX), 0, spacingOffsetZ * (inverse ? inverseT : t));
             Debug.Log($"Final result = {spacingOffsetZ * (inverse ? inverseT : t)} = {spacingOffsetZ} * {(inverse ? inverseT : t)}");
+        }
+    }
+    
+    private void PositionObjects(List<Transform> scenarioObjs)
+    {
+        float angleStep = 180f / (scenarioObjs.Count - 1);
+
+        for (int i = 0; i < scenarioObjs.Count; i++)
+        {
+            float angle = -90f + (angleStep * i);
+            float radians = angle * Mathf.Deg2Rad;
+
+            Vector3 position = new Vector3(
+                Mathf.Sin(radians) * spacing,
+                0f,
+                Mathf.Cos(radians) * spacing
+            );
+
+            Transform obj = scenarioObjs[i].transform;
+
+            obj.localPosition = position;
+
+            // Rotate towards the center
+            Vector3 direction = position;
+            obj.localRotation = Quaternion.LookRotation(direction);
         }
     }
 }
